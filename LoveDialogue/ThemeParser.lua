@@ -17,7 +17,8 @@ local PROPERTY_MAP = {
     fade_out = "fadeOutDuration",
     portrait_size = "portraitSize",
     use_nine_patch = "useNinePatch",
-    center_box = "centerBox"
+    center_box = "centerBox",
+    character_type = "characterType"
 }
 
 function ThemeParser.parseColor(str)
@@ -44,7 +45,7 @@ function ThemeParser.parseTheme(path)
                 elseif v == "false" then
                     theme[mapK] = false
                 else
-                    theme[mapK] = tonumber(v)
+                    theme[mapK] = tonumber(v) or v
                 end
             end
         end

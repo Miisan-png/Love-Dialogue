@@ -16,3 +16,4 @@ nine_patch_scale: 1.5
 typing_speed: 0.04
 fade_in: 0.3
 fade_out: 0.3
+character_type: right

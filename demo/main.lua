@@ -47,7 +47,6 @@ function love.load()
         padding = 20,
         autoLayoutEnabled = true,
         skipKey = "f",
-        character_type = 0,
         portraitSize = 140,
         portraitFlipH = true,
         textSpeeds = { slow = 0.08, normal = 0.04, fast = 0.02 },
@@ -61,7 +60,8 @@ function love.load()
         edgeHeight = 12,
         indicatorPath = "demo/assets/ui/indicator.png",
         plugins = {"Debug"},
-        pluginData = { Debug = { enabled = false } }
+        pluginData = { Debug = { enabled = false } },
+        -- characterType = "right"
     }
     
     myDialogue = LoveDialogue.play("demo/launcher.ld", config)
