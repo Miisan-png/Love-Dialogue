@@ -23,6 +23,9 @@ local function isCJK(char)
 end
 
 function LoveDialogue.new(config)
+    config.characterType = config.characterType or "left"
+    assert(config.characterType == "left" or config.characterType == "right" or config.characterType == "center" or config.characterType == "top-left" or config.characterType == "top-right", "Invalid characterType in config. Must be 'left', 'right', 'center', 'top-left', or 'top-right'.")
+
     config = config or {}
     local self = setmetatable({}, LoveDialogue)
     self.instanceId = tostring(self):sub(8)
@@ -34,7 +37,7 @@ function LoveDialogue.new(config)
         edgeHeight = config.edgeHeight or 10,
         useNinePatch = config.useNinePatch or false,
         indicatorPath = config.indicatorPath,
-        characterType = config.character_type or 0,
+        characterType = config.characterType,
         letterSpacingLatin = config.letterSpacingLatin or 4,
         letterSpacingCJK = config.letterSpacingCJK or 10,
         lineSpacing = config.lineSpacing or 16,
@@ -429,8 +432,6 @@ function LoveDialogue:draw()
     local boxX = self.config.centerBox and ((w - boxW) / 2) or self.config.padding
     local boxY = h - boxH - self.config.padding
     local opacity = self.state.boxOpacity
-    
-    if self.config.characterType == 1 then self:drawVerticalPortrait(w, h, opacity) end
 
     if not self.config.useNinePatch then
         love.graphics.setColor(self.config.boxColor[1], self.config.boxColor[2], self.config.boxColor[3], self.config.boxColor[4] * opacity)
@@ -447,7 +448,7 @@ function LoveDialogue:draw()
 
     local textX, textY = boxX + self.config.padding, boxY + self.config.padding
     local textLimit = boxW - self.config.padding * 2
-    if self.config.characterType == 0 then
+    if self.config.characterType == "left" then
         local pX, pW = self:drawHorizontalPortrait(boxX, boxY, boxH, opacity)
         if pW > 0 then textX = pX + pW + self.config.padding; textLimit = textLimit - pW - self.config.padding end
     end
@@ -466,9 +467,15 @@ function LoveDialogue:draw()
         local bounce = math.sin(love.timer.getTime() * 8) * 5
         local boxW = self.config.boxWidth or (w - 2 * self.config.padding)
         local boxX = self.config.centerBox and ((w - boxW) / 2) or self.config.padding
-        local ix = boxX + boxW - 100
+        local ix
         local iy = h - self.config.padding - 50 + bounce
         
+        if self.config.characterType == "right" then
+            ix = boxX + 20
+        else
+            ix = boxX + boxW - 100
+        end
+
         love.graphics.setColor(1, 1, 1, opacity * 0.8)
         
         if self.resources.indicator then
@@ -478,9 +485,78 @@ function LoveDialogue:draw()
         end
     end
     
+    if self.config.characterType == "right" then self:drawRightPortrait(boxX, boxY, boxW, boxH, opacity)
+    elseif self.config.characterType == "center" then self:drawVerticalPortrait(boxX, boxY, boxW, boxH, opacity) 
+    elseif self.config.characterType == "top-left" then self:drawTopLeftPortrait(boxX, boxY, boxW, boxH, opacity)
+    elseif self.config.characterType == "top-right" then self:drawTopRightPortrait(boxX, boxY, boxW, boxH, opacity) end 
+    
     Transition.draw(self.state.transition)
     
     self:triggerPluginEvent("onAfterDraw")
+end
+
+
+function LoveDialogue:drawRightPortrait(boxX, boxY, boxW, boxH, opacity)
+    if not self.config.portraitEnabled then return end
+    local char = self.state.characters[self.state.currentCharacter]
+    if char and char:hasPortrait() then
+        local pSize = self.config.portraitSize
+        local x = boxX + boxW - pSize - self.config.padding + (char.x or 0)
+        local y = boxY + boxH - pSize - self.config.padding + (char.y or 0)
+        
+        love.graphics.setColor(1, 1, 1, opacity * char.alpha)
+        char:drawPortrait(self.state.currentExpression, x, y, pSize, pSize, self.config.portraitFlipH)
+        
+        if self.resources.patch then
+            love.graphics.setColor(1, 1, 1, opacity)
+            ninePatch.draw(self.resources.patch, x, y, pSize, pSize, self.config.ninePatchScale)
+        end
+        
+        return boxX + self.config.padding, pSize
+    end
+    return 0, 0
+end
+
+function LoveDialogue:drawTopLeftPortrait(boxX, boxY, boxW, boxH, opacity)
+    if not self.config.portraitEnabled then return 0, 0 end
+    local char = self.state.characters[self.state.currentCharacter]
+    if char and char:hasPortrait() then
+        local pSize = self.config.portraitSize
+        local x = boxX + self.config.padding + (char.x or 0)
+        local y = boxY - pSize
+        
+        love.graphics.setColor(1, 1, 1, opacity * char.alpha)
+        char:drawPortrait(self.state.currentExpression, x, y, pSize, pSize, self.config.portraitFlipH)
+        
+        if self.resources.patch then
+            love.graphics.setColor(1, 1, 1, opacity)
+            ninePatch.draw(self.resources.patch, x, y, pSize, pSize, self.config.ninePatchScale)
+        end
+        
+        return boxX + self.config.padding, pSize
+    end
+    return 0, 0
+end
+
+function LoveDialogue:drawTopRightPortrait(boxX, boxY, boxW, boxH, opacity)
+    if not self.config.portraitEnabled then return 0, 0 end
+    local char = self.state.characters[self.state.currentCharacter]
+    if char and char:hasPortrait() then
+        local pSize = self.config.portraitSize
+        local x = boxX + boxW - pSize - self.config.padding + (char.x or 0)
+        local y = boxY - pSize
+        
+        love.graphics.setColor(1, 1, 1, opacity * char.alpha)
+        char:drawPortrait(self.state.currentExpression, x, y, pSize, pSize, self.config.portraitFlipH)
+        
+        if self.resources.patch then
+            love.graphics.setColor(1, 1, 1, opacity)
+            ninePatch.draw(self.resources.patch, x, y, pSize, pSize, self.config.ninePatchScale)
+        end
+        
+        return boxX + self.config.padding, pSize
+    end
+    return 0, 0
 end
 
 function LoveDialogue:drawVerticalPortrait(w, h, opacity)
@@ -595,8 +671,8 @@ function LoveDialogue:keypressed(key)
     elseif key == self.config.skipKey then
         if self.state.displayedText ~= self.state.fullText and not self.state.choiceMode then self.state.displayedText = self.state.fullText end
     elseif self.state.choiceMode then
-        if is(key, c.up) then self.state.selectedChoice = math.max(1, self.state.selectedChoice - 1)
-        elseif is(key, c.down) then self.state.selectedChoice = math.min(#self.state.activeChoices, self.state.selectedChoice + 1)
+        if is(key, c.up) then self.state.selectedChoice = self.state.selectedChoice > 1 and self.state.selectedChoice - 1 or #self.state.activeChoices
+        elseif is(key, c.down) then self.state.selectedChoice = self.state.selectedChoice < #self.state.activeChoices and self.state.selectedChoice + 1 or 1
         elseif is(key, c.next) then self:advance() end
     elseif is(key, c.next) then self:advance() end
 end
